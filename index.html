@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>יומי | המשימות שלי</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;width:min(680px,92%);font:17px Arial,sans-serif;color:#183938;background:#f6f7f1}
+header,form,li,nav,label{display:flex;align-items:center;gap:10px}
+header{justify-content:space-between;margin:6vh 0 24px}
+strong{font-size:28px}strong i{display:inline-block;background:#bff18f;padding:2px 8px;border-radius:12px;transform:rotate(-8deg)}
+time,footer,section{color:#576d66;font-size:15px}
+article{background:#124944;color:white;border-radius:26px;padding:30px;position:relative;overflow:hidden}
+h1{margin:0 0 12px;font-size:clamp(24px,5vw,36px)}
+article svg{position:absolute;left:0;bottom:0;width:35%;max-height:100%}
+progress{display:block;width:60%;height:8px;margin-top:22px;border:none;border-radius:10px;overflow:hidden;background:#47716d}
+progress::-webkit-progress-bar{background:#47716d}
+progress::-webkit-progress-value{background:#bff18f}
+form,ul{background:white;border:1px solid #dee5da;border-radius:18px;margin:20px 0;padding:9px;box-shadow:0 5px 20px #20372106}
+button,input{font:inherit;color:inherit;border:none;background:none}
+button{cursor:pointer;padding:10px;border-radius:11px;font-size:15px}
+button:hover,button[aria-pressed=true]{background:#dfebdf}
+form button{background:#bff18f;padding:14px 18px;font-weight:bold}
+input[type=text]{flex:1;min-width:0;padding:10px}
+ul{padding:0 14px}
+li{padding:12px 0;gap:2px}
+li+li{border-top:1px solid #edf0e9}
+label{flex:1;min-width:0;cursor:pointer;overflow-wrap:anywhere}
+input[type=checkbox]{accent-color:#156759;width:21px;height:21px;flex:none;cursor:pointer}
+:checked+span{text-decoration:line-through;color:#75877e}
+section,footer{text-align:center;margin:26px 0}
+section{padding:28px 0}
+section svg{display:block;margin:auto auto 12px}
+b{display:block;color:#184940;font-size:21px;margin-bottom:7px}
+@media(max-width:480px){article{padding:22px 16px}time{font-size:13px}nav{gap:3px}li button{padding:10px 7px}}
+</style>
+<header><strong><i>✓</i> יומי</strong><time></time></header>
+<main>
+<article>
+<svg viewBox="0 0 220 165" aria-hidden="true">
+<circle cx="96" cy="81" r="43" fill="#ffd279"/>
+<path fill="#75ac8e" d="M0 60Q55 65 180 165H0"/>
+<path fill="#bff18f" d="M0 165Q140 60 220 165"/>
+<path fill="#338371" d="M0 97Q87 103 135 165H0"/>
+<path stroke="white" stroke-width="3" fill="none" d="M151 40q9-4 14 6 4-12 14-12M28 30q8-3 12 5 3-8 12-9"/>
+</svg>
+<h1>המשימות שלי</h1>
+<output></output>
+<progress aria-label="התקדמות" value="0" max="1"></progress>
+</article>
+<form><input type="text" required maxlength="200" aria-label="משימה חדשה" placeholder="מה צריך לעשות?" autocomplete="off"><button>＋ הוספה</button></form>
+<nav aria-label="סינון"><button>הכול</button><button>פתוחות</button><button>הושלמו</button></nav>
+<ul></ul>
+<section><svg width="78" height="76" viewBox="0 0 78 76" aria-hidden="true">
+<circle cx="38" cy="40" r="35" fill="#e2edd8"/>
+<g transform="rotate(-10 38 40)" stroke="#184940" stroke-width="2.5" stroke-linecap="round">
+<rect x="18" y="12" width="41" height="53" rx="6" fill="white"/>
+<rect x="29" y="8" width="19" height="9" rx="4" fill="#ffd279"/>
+<path d="M27 31l4 4 6-8m5 5h9M27 47h23" fill="none"/></g></svg>
+<b></b><span></span></section>
+<p role="alert"></p>
+</main>
+<footer>המשימות נשמרות בדפדפן הזה בלבד</footer>
+<script>
+const $=s=>document.querySelector(s), field=$('form input'), tabs=document.querySelectorAll('nav button')
+const key='yomi-tasks.v1'
+let tasks=[],filter=0
+function warn(){
+ $('p').textContent='השמירה המקומית לא זמינה. שינויים עלולים להיעלם ברענון.'
+}
+try{tasks=JSON.parse(localStorage.getItem(key))||[]}catch{warn()}
+$('time').textContent=new Date().toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'long'})
+function save(){
+ try{localStorage.setItem(key,JSON.stringify(tasks))}catch{warn()}
+ render()
+}
+function render(){
+ const done=tasks.filter(t=>t.done).length
+ $('output').textContent=tasks.length?done+' מתוך '+tasks.length+' הושלמו':'יום חדש, רשימה חדשה'
+ $('progress').value=done/tasks.length||0
+ tabs.forEach((btn,i)=>btn.setAttribute('aria-pressed',filter===i))
+ const list=$('ul')
+ list.replaceChildren()
+ for(const task of tasks){
+  if(filter && task.done!==(filter===2))continue
+  const row=document.createElement('li')
+  row.innerHTML='<label><input type="checkbox"><span dir="auto"></span></label><button>עריכה</button><button>מחיקה</button>'
+  row.querySelector('span').textContent=task.title
+  const box=row.querySelector('input')
+  box.checked=task.done
+  box.onchange=()=>{task.done=box.checked;save()}
+  const [edit,remove]=row.querySelectorAll('button')
+  edit.onclick=()=>{
+   const title=prompt('עריכת משימה',task.title)?.trim()
+   if(title){task.title=title;save()}
+  }
+  remove.onclick=()=>{
+   if(confirm('למחוק את המשימה?')){tasks=tasks.filter(t=>t!==task);save()}
+  }
+  list.append(row)
+ }
+ list.hidden=!list.children.length
+ $('section').hidden=!list.hidden
+ $('b').textContent=['הרשימה ריקה','אין משימות פתוחות','עדיין אין משימות שהושלמו'][filter]
+ $('section span').textContent=filter?'':'אפשר להוסיף משימה ראשונה בשדה למעלה'
+}
+tabs.forEach((btn,i)=>btn.onclick=()=>{filter=i;render()})
+$('form').onsubmit=e=>{
+ e.preventDefault()
+ if(field.value.trim()){
+  tasks.unshift({title:field.value.trim(),done:false})
+  field.value=''
+  filter=0
+  save()
+ }
+ field.focus()
+}
+render()
+</script>
+</html>
